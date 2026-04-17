@@ -1,0 +1,62 @@
+/* Decorative animated background layer */
+.bg-aurora {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(124, 111, 232, 0.18), transparent 28%),
+    radial-gradient(circle at 80% 15%, rgba(77, 217, 160, 0.12), transparent 30%),
+    radial-gradient(circle at 50% 90%, rgba(240, 131, 74, 0.12), transparent 35%);
+}
+
+.orb {
+  position: absolute;
+  width: clamp(220px, 34vw, 520px);
+  height: clamp(220px, 34vw, 520px);
+  border-radius: 999px;
+  filter: blur(26px);
+  opacity: 0.22;
+  animation: floatDrift 16s ease-in-out infinite alternate;
+}
+
+.orb-1 {
+  top: -8%;
+  left: -6%;
+  background: radial-gradient(circle, rgba(124, 111, 232, 0.65) 0%, rgba(124, 111, 232, 0) 70%);
+  animation-delay: 0s;
+}
+
+.orb-2 {
+  top: 25%;
+  right: -10%;
+  background: radial-gradient(circle, rgba(77, 217, 160, 0.65) 0%, rgba(77, 217, 160, 0) 72%);
+  animation-delay: -4s;
+}
+
+.orb-3 {
+  bottom: -12%;
+  left: 32%;
+  background: radial-gradient(circle, rgba(240, 131, 74, 0.58) 0%, rgba(240, 131, 74, 0) 70%);
+  animation-delay: -8s;
+}
+
+@keyframes floatDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -16px, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-22px, 18px, 0) scale(0.94);
+  }
+}
+
+/* Respect accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    animation: none;
+  }
+}
