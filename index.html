@@ -83,6 +83,26 @@
   .btn-secondary:active { color: var(--text); }
 
   #results { display: none; }
+  #results.results-pop > .card {
+    animation: cardPopIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: center top;
+  }
+  #results.results-pop > .card:nth-child(1) { animation-delay: 0.03s; }
+  #results.results-pop > .card:nth-child(2) { animation-delay: 0.09s; }
+  #results.results-pop > .card:nth-child(3) { animation-delay: 0.15s; }
+  #results.results-pop > .card:nth-child(4) { animation-delay: 0.21s; }
+  #results.results-pop > .card:nth-child(5) { animation-delay: 0.27s; }
+  #results.results-pop > .card:nth-child(6) { animation-delay: 0.33s; }
+  #results.results-pop > .card:nth-child(7) { animation-delay: 0.39s; }
+  #results.results-pop > .card:nth-child(8) { animation-delay: 0.45s; }
+  @keyframes cardPopIn {
+    0% { opacity: 0; transform: translateY(22px) scale(0.94); box-shadow: 0 0 0 rgba(0,0,0,0); }
+    55% { opacity: 1; transform: translateY(-5px) scale(1.02); box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
+    100% { opacity: 1; transform: translateY(0) scale(1); box-shadow: 0 0 0 rgba(0,0,0,0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #results.results-pop > .card { animation: none !important; opacity: 1; transform: none; box-shadow: none; }
+  }
   .results-header { font-family: var(--font-head); font-size: 1.2rem; font-weight: 800; margin-bottom: 1.25rem; letter-spacing: -0.02em; }
 
   .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 1.25rem; }
@@ -135,6 +155,23 @@
   .di-learn { background: rgba(124,111,232,0.12); color: var(--accent); border: 1px solid rgba(124,111,232,0.2); }
   .di-revise { background: rgba(77,217,160,0.1); color: var(--accent2); border: 1px solid rgba(77,217,160,0.2); }
   .di-test { background: rgba(240,131,74,0.08); color: var(--accent3); border: 1px solid rgba(240,131,74,0.2); }
+
+  .gm-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 10px; }
+  .gm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 0.7rem; }
+  .gm-name { font-size: 0.95rem; font-weight: 700; }
+  .gm-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .gm-medal { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; }
+  .gm-starter { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .gm-bronze { background: rgba(205,127,50,0.16); color: #d59a68; }
+  .gm-silver { background: rgba(192,192,192,0.2); color: #d8d8d8; }
+  .gm-gold { background: rgba(255,215,0,0.2); color: #ffd447; }
+  .gm-diamond { background: rgba(118,214,255,0.2); color: #8fe4ff; }
+  .gm-progress-wrap { margin-bottom: 0.8rem; }
+  .gm-progress-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 5px; }
+  .gm-progress-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .gm-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .gm-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 0.7rem; }
+  @media (min-width: 620px) { .gm-actions { grid-template-columns: repeat(3, 1fr); } }
 
   footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: 0.78rem; border-top: 1px solid var(--border); }
 
@@ -202,6 +239,11 @@
         <input type="number" id="dailyAfter" placeholder="e.g. 7" min="0.5" step="0.5" inputmode="decimal">
         <span class="hint">Higher daily hours after articleship</span>
       </div>
+      <div class="form-group" style="grid-column: 1 / -1;">
+        <label>Subjects (Comma Separated)</label>
+        <input type="text" id="subjects" placeholder="Accounts, Law, DT, IDT, Audit, FM-SM">
+        <span class="hint">Used for subject-wise XP, medals, and badges</span>
+      </div>
     </div>
 
     <div class="cta-row">
@@ -260,224 +302,19 @@
       <div class="card-title"><span class="pill p3">6</span> Smart Recommendations</div>
       <div id="recoList"></div>
     </div>
+
+    <div class="card">
+      <div class="card-title"><span class="pill p1">7</span> CA Quest Mode (Subject-wise)</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem;">You earn XP, level up, unlock badges, and complete each subject medal track.</p>
+      <div class="metrics-grid" id="gameStats"></div>
+      <div class="daily-items" id="globalBadges" style="margin-bottom:1rem;"></div>
+      <div id="gameZone"></div>
+    </div>
   </div>
 </div>
 
 <footer>StudyArch · Spaced repetition science · Plan smarter, remember longer</footer>
 
-<script>
-  const todayStr = new Date().toISOString().split('T')[0];
-  document.getElementById('startDate').value = todayStr;
-
-  const diff = (a, b) => Math.max(0, Math.round((b - a) / 86400000));
-  const fmt = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  const shift = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
-  let latestPlan = null;
-
-  function resetForm() {
-    ['totalHours','dailyBefore','dailyAfter','examDate','articleshipEnd'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('startDate').value = todayStr;
-    document.getElementById('missedBefore').value = 0;
-    document.getElementById('missedAfter').value = 0;
-    document.getElementById('trackerOutput').innerHTML = '';
-    document.getElementById('results').style.display = 'none';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function generatePlan() {
-    const totalHours = parseFloat(document.getElementById('totalHours').value);
-    const dailyBefore = parseFloat(document.getElementById('dailyBefore').value);
-    const dailyAfter = parseFloat(document.getElementById('dailyAfter').value);
-    const startDate  = new Date(document.getElementById('startDate').value);
-    const articleshipEnd = new Date(document.getElementById('articleshipEnd').value);
-    const examDate   = new Date(document.getElementById('examDate').value);
-
-    if (!totalHours || !dailyBefore || !dailyAfter || !document.getElementById('startDate').value ||
-        !document.getElementById('articleshipEnd').value || !document.getElementById('examDate').value) {
-      alert('Please fill in all required fields.'); return;
-    }
-    if (isNaN(startDate) || isNaN(articleshipEnd) || isNaN(examDate)) { alert('Please enter valid dates.'); return; }
-    if (startDate >= articleshipEnd || articleshipEnd >= examDate) {
-      alert('Date order should be: Start Date < Articleship End Date < Exam Date.');
-      return;
-    }
-
-    const beforeDays = diff(startDate, articleshipEnd);
-    const afterDays = diff(articleshipEnd, examDate);
-    const totalDays = beforeDays + afterDays;
-    const totalAvailable = (beforeDays * dailyBefore) + (afterDays * dailyAfter);
-    const canFinish = totalAvailable >= totalHours;
-    const shortfall = Math.max(0, totalHours - totalAvailable);
-    const beforeTargetHours = Math.min(totalHours * 0.4, beforeDays * dailyBefore);
-    const afterTargetHours = Math.max(0, totalHours - beforeTargetHours);
-    const neededBeforeDaily = beforeTargetHours / Math.max(beforeDays, 1);
-    const neededAfterDaily = afterTargetHours / Math.max(afterDays, 1);
-
-    const revisionDays = Math.max(7, Math.min(21, Math.floor(afterDays * 0.3)));
-    const revisionHours = Math.ceil(totalHours * 0.25);
-    const revisionPerDay = revisionHours / revisionDays;
-
-    const intervals = [1, 3, 7, 14, 30];
-    const ordinals  = ['1st','2nd','3rd','4th','5th'];
-    const revSched  = intervals.map((iv, i) => {
-      const revStart = shift(examDate, -revisionDays);
-      const idealDate = shift(revStart, iv);
-      const fits = idealDate <= examDate;
-      const compIv = fits ? iv : Math.floor(iv * revisionDays / 30);
-      return { name: ordinals[i] + ' Revision', idealDay: iv, idealDate, fits, compIv, compDate: shift(revStart, compIv) };
-    });
-    const possible = revSched.filter(r => r.fits).length;
-    const score    = Math.round((possible / 5) * 100);
-
-    latestPlan = {
-      totalHours, dailyBefore, dailyAfter, beforeDays, afterDays, totalDays,
-      totalAvailable, examDate, startDate, articleshipEnd
-    };
-
-    document.getElementById('results').style.display = 'block';
-    document.getElementById('resultsTitle').textContent = 'CA Study Plan';
-
-    // Metrics
-    document.getElementById('metricsGrid').innerHTML = [
-      { label: 'Phase 1 Days',   value: beforeDays,             sub: 'During articleship',    cls: 'neutral' },
-      { label: 'Phase 2 Days',   value: afterDays,              sub: 'After articleship',      cls: 'neutral' },
-      { label: 'Given Split',    value: `${dailyBefore}/${dailyAfter}h`, sub: 'Before/After per day', cls: 'neutral' },
-      { label: 'Revisions',      value: possible + '/5',       sub: 'Possible cycles',       cls: possible >= 4 ? 'good' : possible >= 2 ? 'warn' : 'bad' },
-      { label: 'Capacity',       value: `${totalAvailable.toFixed(0)}h`, sub: `Need ${totalHours.toFixed(0)}h`, cls: canFinish ? 'good' : 'warn' },
-      { label: 'Plan Score',     value: score + '%',           sub: canFinish ? 'Feasible with your hours' : 'Tight with your hours', cls: score >= 70 ? 'good' : score >= 40 ? 'warn' : 'bad' },
-    ].map(m => `<div class="metric ${m.cls}"><div class="metric-label">${m.label}</div><div class="metric-value">${m.value}</div><div class="metric-sub">${m.sub}</div></div>`).join('');
-
-    // Timeline
-    const lp = Math.round((beforeDays / totalDays) * 100);
-    document.getElementById('timelineTrack').innerHTML =
-      `<div class="timeline-seg seg-learn" style="flex:${lp}">During Articleship</div>` +
-      `<div class="timeline-seg seg-revise" style="flex:${100-lp}">After Articleship</div>`;
-    document.getElementById('timelineLabels').innerHTML =
-      `<span>${fmt(startDate)}</span><span>${fmt(articleshipEnd)}</span><span>${fmt(examDate)}</span>`;
-
-    // Insights
-    const ins = [];
-    ins.push(canFinish
-      ? { t:'ok',   ic:'✓', tx:`Feasible with your given hours: <strong>${dailyBefore}h</strong> during articleship and <strong>${dailyAfter}h</strong> after articleship.` }
-      : { t:'err',  ic:'✗', tx:`With your fixed hours, plan is short by <strong>${shortfall.toFixed(1)}h</strong>. Keep same daily hours and compensate using extra weekend blocks/missed-day recovery.` });
-    ins.push({ t:'info', ic:'⏱', tx:`Phase-wise load target: ~<strong>${neededBeforeDaily.toFixed(1)}h/day</strong> before and <strong>${neededAfterDaily.toFixed(1)}h/day</strong> after articleship (within your limits).` });
-    ins.push(possible >= 4
-      ? { t:'ok',   ic:'✓', tx:`<strong>${possible}/5 revision cycles</strong> fit — excellent long-term retention expected.` }
-      : possible >= 2
-      ? { t:'warn', ic:'⚠', tx:`Only <strong>${possible}/5 revisions</strong> possible. Keep revision window protected at <strong>${revisionDays} days</strong>.` }
-      : { t:'err',  ic:'✗', tx:`<strong>Critical:</strong> Only ${possible} revision fits. High forgetting risk. Move target much earlier.` });
-    ins.push(revisionDays < 10
-      ? { t:'err',  ic:'✗', tx:`Revision window of <strong>${revisionDays} days</strong> is dangerously short. Aim for 20–30 days.` }
-      : revisionDays < 20
-      ? { t:'warn', ic:'⚠', tx:`Revision window: ${revisionDays} days — tight. Aim for 25+ days if possible.` }
-      : { t:'ok',   ic:'✓', tx:`Revision window of <strong>${revisionDays} days</strong> is healthy for spaced repetition.` });
-    const phase1Revision = dailyBefore >= 4
-      ? 'Phase 1 revision can be done daily: 60 min previous topic + 30 min formula recall.'
-      : 'Phase 1 revision should be on a 2-day cycle: Day 1 learn, Day 2 45-60 min revision of Day 1 + 15 min recall.';
-    ins.push({ t:'info', ic:'ℹ', tx: phase1Revision });
-
-    document.getElementById('insightsList').innerHTML = ins.map(i =>
-      `<div class="insight ${i.t}"><div class="insight-icon">${i.ic}</div><div>${i.tx}</div></div>`).join('');
-
-    // Revision cards
-    document.getElementById('revisionCards').innerHTML = revSched.map(r => {
-      const sc = r.fits ? 'rev-ok' : (r.compIv > 0 ? 'rev-warn' : 'rev-bad');
-      const st = r.fits ? 'Fits ✓'  : (r.compIv > 0 ? 'Compressed' : 'Not possible');
-      const dd = r.fits ? fmt(r.idealDate) : (r.compIv > 0 ? fmt(r.compDate) : '—');
-      const iv = r.fits ? `+${r.idealDay} days` : (r.compIv > 0 ? `+${r.compIv}d (was +${r.idealDay})` : `+${r.idealDay}d ideal`);
-      return `<div class="rev-card">
-        <div class="rev-card-left">
-          <div class="rev-card-name">${r.name}</div>
-          <div class="rev-card-date">${dd}</div>
-        </div>
-        <div class="rev-card-right">
-          <div class="rev-card-interval">${iv}</div>
-          <span class="rev-badge ${sc}">${st}</span>
-        </div>
-      </div>`;
-    }).join('');
-
-    // Daily plan
-    const f = n => (Math.round(n * 10) / 10).toFixed(1);
-    document.getElementById('dailyPlan').innerHTML = `
-      <div class="daily-block">
-        <div class="daily-phase">During Articleship (Before ${fmt(articleshipEnd)})</div>
-        <div class="daily-items">
-          <div class="daily-item di-learn">📚 ${f(dailyBefore * 0.65)}h Concepts + lectures</div>
-          <div class="daily-item di-test">🧩 ${f(dailyBefore * 0.2)}h MCQ / practical questions</div>
-          <div class="daily-item di-revise">🔁 ${f(dailyBefore * 0.15)}h quick recall</div>
-          <div class="daily-item di-revise">📌 ${dailyBefore >= 4 ? '1-day cycle revision' : '2-day cycle revision'}</div>
-        </div>
-      </div>
-      <div class="daily-block">
-        <div class="daily-phase">After Articleship (After ${fmt(articleshipEnd)})</div>
-        <div class="daily-items">
-          <div class="daily-item di-learn">📚 ${f(dailyAfter * 0.45)}h backlog + depth study</div>
-          <div class="daily-item di-test">📝 ${f(dailyAfter * 0.35)}h tests + PYQs</div>
-          <div class="daily-item di-revise">🔁 ${f(dailyAfter * 0.2)}h revision + mistakes book</div>
-        </div>
-      </div>
-      <div class="daily-block">
-        <div class="daily-phase">Revision-Only Days (Last ${revisionDays} Days)</div>
-        <div class="daily-items">
-          <div class="daily-item di-revise">🔁 ${f(revisionPerDay)}h revision chunks/day</div>
-          <div class="daily-item di-test">📝 1 timed set + 1 analysis block</div>
-          <div class="daily-item di-learn">🎯 Cover 2 heavy + 1 light topic/day</div>
-        </div>
-      </div>`;
-
-    // Recommendations
-    const rec = [];
-    if (!canFinish) rec.push({ t:'warn',  ic:'📅', tx:`Do not increase daily hours unrealistically. Recover gap via weekly buffer sessions (e.g., 2 extra weekend blocks).` });
-    rec.push({ t:'info', ic:'🧭', tx:`During articleship, protect minimum <strong>${dailyBefore}h/day</strong> with fixed slots (morning/evening).` });
-    rec.push({ t:'info', ic:'📘', tx:`After articleship, shift to test-first revision: solve then read theory for mistakes.` });
-    rec.push({ t:'info', ic:'🧠', tx:`Use active recall — test yourself after each topic, don't just re-read.` });
-    rec.push({ t:'info', ic:'📊', tx:`Track missed days weekly and use the re-adjust box to avoid deadline shock.` });
-    if (possible >= 4)
-      rec.push({ t:'ok',   ic:'🎯', tx:`Plan is strong. Stick to the phase split and keep mocks in final revision window.` });
-
-    document.getElementById('recoList').innerHTML = rec.map(r =>
-      `<div class="insight ${r.t}"><div class="insight-icon">${r.ic}</div><div>${r.tx}</div></div>`).join('');
-
-    setTimeout(() => document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-  }
-
-  function reAdjustPlan() {
-    if (!latestPlan) {
-      alert('Generate a plan first.');
-      return;
-    }
-    const missedBefore = Math.max(0, parseInt(document.getElementById('missedBefore').value || '0', 10));
-    const missedAfter = Math.max(0, parseInt(document.getElementById('missedAfter').value || '0', 10));
-    const safeMissedBefore = Math.min(missedBefore, latestPlan.beforeDays);
-    const safeMissedAfter = Math.min(missedAfter, latestPlan.afterDays);
-
-    const remBeforeDays = Math.max(0, latestPlan.beforeDays - safeMissedBefore);
-    const remAfterDays = Math.max(1, latestPlan.afterDays - safeMissedAfter);
-    const remTotalDays = remBeforeDays + remAfterDays;
-
-    const baselineDaily = latestPlan.totalHours / Math.max(remTotalDays, 1);
-
-    const beforePossible = remBeforeDays * latestPlan.dailyBefore;
-    const afterNeedForCompletion = Math.max(0, latestPlan.totalHours - beforePossible);
-    const afterDailyNeeded = afterNeedForCompletion / remAfterDays;
-    const afterShort = Math.max(0, afterNeedForCompletion - (remAfterDays * latestPlan.dailyAfter));
-    const extraSessionsNeeded = Math.ceil(afterShort / Math.max(latestPlan.dailyAfter, 1));
-
-    document.getElementById('trackerOutput').innerHTML = `
-      <div class="insight info">
-        <div class="insight-icon">📌</div>
-        <div>Remaining days: <strong>${remBeforeDays}</strong> (before) and <strong>${remAfterDays}</strong> (after). Baseline from now: <strong>${baselineDaily.toFixed(1)}h/day</strong>.</div>
-      </div>
-      <div class="insight warn">
-        <div class="insight-icon">⚡</div>
-        <div>Required after-articleship effort becomes <strong>${afterDailyNeeded.toFixed(1)}h/day</strong> (your limit: ${latestPlan.dailyAfter}h/day).</div>
-      </div>
-      <div class="insight ok">
-        <div class="insight-icon">✅</div>
-        <div>${afterShort > 0 ? `Still short by <strong>${afterShort.toFixed(1)}h</strong>. Add about <strong>${extraSessionsNeeded}</strong> extra full sessions (weekends/holidays).` : 'Current hours are enough after adjustment. Keep weekly buffer test + revision slot.'}</div>
-      </div>`;
-  }
-</script>
+<script src="script.js"></script>
 </body>
 </html>
