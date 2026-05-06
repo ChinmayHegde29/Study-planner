@@ -172,6 +172,44 @@
   .gm-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
   .gm-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 0.7rem; }
   @media (min-width: 620px) { .gm-actions { grid-template-columns: repeat(3, 1fr); } }
+  .badge-collection-title { font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin: 0.2rem 0 0.6rem; }
+  .badge-collection-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 1rem; }
+  @media (min-width: 620px) { .badge-collection-grid { grid-template-columns: repeat(3, 1fr); } }
+  .badge-chip {
+    display: flex; align-items: center; gap: 8px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: rgba(124,111,232,0.12); color: var(--text); padding: 8px 10px;
+    font-size: 0.76rem; min-height: 44px;
+  }
+  .badge-chip.locked {
+    background: rgba(255,255,255,0.04); color: var(--muted);
+    border-style: dashed; filter: grayscale(0.45); opacity: 0.7;
+  }
+  .badge-chip-ico { font-size: 0.95rem; }
+  .badge-chip-name { line-height: 1.2; font-weight: 600; }
+  .badge-toast-wrap {
+    position: fixed; right: 14px; bottom: 14px; z-index: 120;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .badge-toast {
+    min-width: 220px; max-width: min(300px, 92vw);
+    background: linear-gradient(120deg, rgba(124,111,232,0.95), rgba(77,217,160,0.92));
+    color: #fff; border-radius: 12px; padding: 10px 12px;
+    border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+    display: flex; align-items: center; gap: 10px;
+    opacity: 0; transform: translateY(14px) scale(0.96);
+    animation: badgeToastInOut 2.5s ease forwards;
+  }
+  .badge-toast-ico { font-size: 1.1rem; }
+  .badge-toast-title { font-size: 0.66rem; letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.92; }
+  .badge-toast-name { font-weight: 700; font-size: 0.86rem; line-height: 1.15; }
+  @keyframes badgeToastInOut {
+    0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+    14% { opacity: 1; transform: translateY(0) scale(1); }
+    82% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  }
 
   footer { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: 0.78rem; border-top: 1px solid var(--border); }
 
@@ -307,11 +345,13 @@
       <div class="card-title"><span class="pill p1">7</span> CA Quest Mode (Subject-wise)</div>
       <p style="font-size:0.82rem;color:var(--muted);margin-bottom:1rem;">You earn XP, level up, unlock badges, and complete each subject medal track.</p>
       <div class="metrics-grid" id="gameStats"></div>
-      <div class="daily-items" id="globalBadges" style="margin-bottom:1rem;"></div>
+      <div class="badge-collection-title" id="badgeCollectionSummary">Badge Collection</div>
+      <div class="badge-collection-grid" id="globalBadges"></div>
       <div id="gameZone"></div>
     </div>
   </div>
 </div>
+<div id="badgeToastWrap" class="badge-toast-wrap" aria-live="polite" aria-atomic="true"></div>
 
 <footer>StudyArch · Spaced repetition science · Plan smarter, remember longer</footer>
 

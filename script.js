@@ -9,6 +9,15 @@ let latestPlan = null;
 let gameState = { subjects: [] };
 const GAME_STATE_KEY = 'studyarch_game_state_v1';
 const SUBJECTS_KEY = 'studyarch_subjects_v1';
+const XP_PER_LEVEL = 120;
+const MAX_XP_PER_SUBJECT = 1000;
+const BADGE_CATALOG = [
+  { id: 'first-step', name: 'First Step', icon: '🌱' },
+  { id: 'warrior-7', name: '7 Day Warrior', icon: '🔥' },
+  { id: 'revision-beast', name: 'Revision Beast', icon: '🧠' },
+  { id: 'rank-hunter', name: 'Rank Hunter', icon: '🏹' },
+  { id: 'syllabus-finisher', name: 'Syllabus Finisher', icon: '👑' }
+];
 
 function saveGameState() {
   localStorage.setItem(GAME_STATE_KEY, JSON.stringify(gameState));
@@ -42,6 +51,30 @@ function normalizeSubjectName(name) {
   return (name || '').toLowerCase().trim();
 }
 
+function badgeById(id) {
+  return BADGE_CATALOG.find(b => b.id === id);
+}
+
+function showBadgeToast(badgeId) {
+  const badge = badgeById(badgeId);
+  if (!badge) return;
+  const wrap = document.getElementById('badgeToastWrap');
+  if (!wrap) return;
+  const toast = document.createElement('div');
+  toast.className = 'badge-toast';
+  toast.innerHTML = `
+    <span class="badge-toast-ico">${badge.icon}</span>
+    <div>
+      <div class="badge-toast-title">Badge Unlocked</div>
+      <div class="badge-toast-name">${badge.name}</div>
+    </div>
+  `;
+  wrap.appendChild(toast);
+  setTimeout(() => {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  }, 2600);
+}
+
 function parseSubjectsInput() {
   const raw = document.getElementById('subjects').value || '';
   localStorage.setItem(SUBJECTS_KEY, raw);
@@ -63,7 +96,7 @@ function parseSubjectsInput() {
 }
 
 function levelFromXP(xp) {
-  return Math.floor(xp / 120) + 1;
+  return Math.floor(xp / XP_PER_LEVEL) + 1;
 }
 
 function medalFromCompletion(completion) {
@@ -76,22 +109,28 @@ function medalFromCompletion(completion) {
 
 function buildBadges(subj) {
   const badges = [];
-  if (subj.sessions >= 1) badges.push('First Step');
-  if (subj.sessions >= 7) badges.push('7 Day Warrior');
-  if (subj.revisions >= 5) badges.push('Revision Beast');
-  if (subj.xp >= 500) badges.push('Rank Hunter');
-  if (subj.completion >= 100) badges.push('Syllabus Finisher');
+  if (subj.sessions >= 1) badges.push('first-step');
+  if (subj.sessions >= 7) badges.push('warrior-7');
+  if (subj.revisions >= 5) badges.push('revision-beast');
+  if (subj.xp >= 500) badges.push('rank-hunter');
+  if (subj.completion >= 100) badges.push('syllabus-finisher');
   return badges;
 }
 
 function computeGlobalProgress() {
   const subjects = gameState.subjects;
-  if (!subjects.length) return { totalXP: 0, level: 1, completedSubjects: 0, topBadges: [] };
+  if (!subjects.length) {
+    return {
+      totalXP: 0, level: 1, completedSubjects: 0, maxXP: 0, maxLevel: 1, unlockedBadgeIds: []
+    };
+  }
   const totalXP = subjects.reduce((sum, s) => sum + s.xp, 0);
   const level = levelFromXP(totalXP);
   const completedSubjects = subjects.filter(s => s.completion >= 100).length;
-  const topBadges = Array.from(new Set(subjects.flatMap(buildBadges))).slice(0, 6);
-  return { totalXP, level, completedSubjects, topBadges };
+  const maxXP = subjects.length * MAX_XP_PER_SUBJECT;
+  const maxLevel = levelFromXP(maxXP);
+  const unlockedBadgeIds = Array.from(new Set(subjects.flatMap(buildBadges)));
+  return { totalXP, level, completedSubjects, maxXP, maxLevel, unlockedBadgeIds };
 }
 
 function renderGameZone() {
@@ -112,29 +151,45 @@ function renderGameZone() {
     <div class="metric good">
       <div class="metric-label">Player Level</div>
       <div class="metric-value">Lv ${global.level}</div>
-      <div class="metric-sub">Every 120 XP = +1 level</div>
+      <div class="metric-sub">Every ${XP_PER_LEVEL} XP = +1 level</div>
     </div>
     <div class="metric warn">
       <div class="metric-label">Subjects Maxed</div>
       <div class="metric-value">${global.completedSubjects}/${subjects.length}</div>
       <div class="metric-sub">100% completion</div>
     </div>
+    <div class="metric neutral">
+      <div class="metric-label">Max Level Possible</div>
+      <div class="metric-value">Lv ${global.maxLevel}</div>
+      <div class="metric-sub">XP cap ${global.maxXP} (${MAX_XP_PER_SUBJECT}/subject)</div>
+    </div>
   `;
 
-  document.getElementById('globalBadges').innerHTML = global.topBadges.length
-    ? global.topBadges.map(b => `<span class="daily-item di-revise">${b}</span>`).join('')
-    : '<span class="hint">Complete tasks to unlock badges.</span>';
+  const unlocked = new Set(global.unlockedBadgeIds);
+  const unlockedCount = BADGE_CATALOG.filter(b => unlocked.has(b.id)).length;
+  document.getElementById('badgeCollectionSummary').textContent =
+    `Badge Collection (${unlockedCount}/${BADGE_CATALOG.length} unlocked)`;
+  document.getElementById('globalBadges').innerHTML = BADGE_CATALOG.map(badge => {
+    const isUnlocked = unlocked.has(badge.id);
+    return `
+      <div class="badge-chip ${isUnlocked ? '' : 'locked'}">
+        <span class="badge-chip-ico">${badge.icon}</span>
+        <span class="badge-chip-name">${badge.name}</span>
+      </div>
+    `;
+  }).join('');
 
   wrap.innerHTML = subjects.map(subj => {
     const lvl = levelFromXP(subj.xp);
     const medal = medalFromCompletion(subj.completion);
     const badges = buildBadges(subj);
+    const badgeNames = badges.map(id => badgeById(id)?.name).filter(Boolean);
     return `
       <div class="gm-card">
         <div class="gm-head">
           <div>
             <div class="gm-name">${subj.name}</div>
-            <div class="gm-meta">Lv ${lvl} · ${subj.xp} XP · ${subj.sessions} sessions</div>
+            <div class="gm-meta">Lv ${lvl} / ${levelFromXP(MAX_XP_PER_SUBJECT)} · ${subj.xp}/${MAX_XP_PER_SUBJECT} XP · ${subj.sessions} sessions</div>
           </div>
           <span class="gm-medal ${medal.cls}">${medal.name}</span>
         </div>
@@ -148,7 +203,7 @@ function renderGameZone() {
           <button class="btn btn-secondary" onclick="logSubjectAction('${subj.id}','mock')">+ Mock (+50 XP)</button>
         </div>
         <div class="daily-items">
-          ${(badges.length ? badges : ['No badges yet']).map(b => `<span class="daily-item di-test">${b}</span>`).join('')}
+          ${(badgeNames.length ? badgeNames : ['No badges yet']).map(b => `<span class="daily-item di-test">${b}</span>`).join('')}
         </div>
       </div>
     `;
@@ -158,18 +213,23 @@ function renderGameZone() {
 function logSubjectAction(subjectId, action) {
   const subj = gameState.subjects.find(s => s.id === subjectId);
   if (!subj) return;
+  const beforeBadgeIds = new Set(buildBadges(subj));
 
   const xpMap = { study: 10, revision: 15, mock: 50 };
   const compMap = { study: 2, revision: 3, mock: 5 };
 
-  subj.xp += xpMap[action] || 0;
+  subj.xp = Math.min(MAX_XP_PER_SUBJECT, subj.xp + (xpMap[action] || 0));
   subj.completion = Math.min(100, subj.completion + (compMap[action] || 0));
   subj.sessions += action === 'study' ? 1 : 0;
   subj.revisions += action === 'revision' ? 1 : 0;
   subj.lastStudyDate = todayStr;
+  const unlockedNow = buildBadges(subj).filter(id => !beforeBadgeIds.has(id));
 
   saveGameState();
   renderGameZone();
+  unlockedNow.forEach((badgeId, idx) => {
+    setTimeout(() => showBadgeToast(badgeId), idx * 320);
+  });
 }
 
 function resetForm() {
@@ -184,6 +244,7 @@ function resetForm() {
   document.getElementById('gameZone').innerHTML = '';
   document.getElementById('gameStats').innerHTML = '';
   document.getElementById('globalBadges').innerHTML = '';
+  document.getElementById('badgeCollectionSummary').textContent = 'Badge Collection';
   latestPlan = null;
   gameState = { subjects: [] };
   clearGameStateStorage();
